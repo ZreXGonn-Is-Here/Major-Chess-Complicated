@@ -348,10 +348,33 @@ input::placeholder {
 
 .game-topbar {
   display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 30;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 30px;
-  gap: 15px;
+  padding: 10px 0;
+  gap: 10px;
+  width: 100%;
+  background: linear-gradient(180deg, rgba(8,14,19,.98), rgba(8,14,19,.90));
+}
+
+.game-topbar .back-btn,
+.game-topbar .copy-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  white-space: nowrap;
+  visibility: visible;
+  opacity: 1;
+}
+
+.game-topbar .room-information {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .back-btn,

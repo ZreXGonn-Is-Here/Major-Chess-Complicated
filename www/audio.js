@@ -63,6 +63,32 @@
     playMusic();
   }
 
+  // Stop background audio when the app is sent to the background.
+  // Capacitor's Android WebView dispatches visibilitychange for this lifecycle transition.
+  let appWasBackgrounded = false;
+
+  function pauseForAppBackground() {
+    appWasBackgrounded = true;
+    backgroundMusic.pause();
+    moveSound.pause();
+  }
+
+  function resumeFromAppForeground() {
+    if (!appWasBackgrounded) return;
+    appWasBackgrounded = false;
+    if (!document.hidden) playMusic();
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pauseForAppBackground();
+    else resumeFromAppForeground();
+  });
+
+  window.addEventListener("pagehide", pauseForAppBackground);
+  window.addEventListener("pageshow", () => {
+    if (!document.hidden) resumeFromAppForeground();
+  });
+
   function playMove() {
     if (!sfxEnabled) return;
     try {
