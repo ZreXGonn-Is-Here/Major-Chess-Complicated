@@ -1,0 +1,8 @@
+{
+  "appId": "com.zrexgames.majorchess",
+  "appName": "Major Chess",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

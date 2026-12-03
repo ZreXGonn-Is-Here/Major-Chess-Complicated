@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Major Chess</string>
+    <string name="title_activity_main">Major Chess</string>
+    <string name="package_name">com.zrexgames.majorchess</string>
+    <string name="custom_url_scheme">com.zrexgames.majorchess</string>
+</resources>

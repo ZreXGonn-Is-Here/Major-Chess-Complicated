@@ -1,6 +1,6 @@
 
 import { Chess } from
-  "https://esm.sh/chess.js@1.0.0";
+  "./vendor/chess.js";
 
 import {
   ref,

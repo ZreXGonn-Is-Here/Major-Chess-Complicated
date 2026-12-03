@@ -1,4 +1,4 @@
-import { Chess } from "https://esm.sh/chess.js@1.0.0";
+import { Chess } from "./vendor/chess.js";
 
 const $ = (id) => document.getElementById(id);
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
