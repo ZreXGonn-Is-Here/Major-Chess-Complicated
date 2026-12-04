@@ -196,11 +196,12 @@
   });
 
   function mount() {
-    if (!document.body) return;
+  if (!document.body) return;
 
-    document.body.appendChild(toggle);
-    updateButton();
-  }
+  document.body.appendChild(toggle);
+  updateButton();
+  playMusic();
+}
 
   if (document.readyState === "loading") {
     document.addEventListener(
