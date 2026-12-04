@@ -394,7 +394,6 @@ $("startBtn").addEventListener("click", startMatch);
 $("whiteName").addEventListener("keydown", (event) => { if (event.key === "Enter") startMatch(); });
 $("blackName").addEventListener("keydown", (event) => { if (event.key === "Enter") startMatch(); });
 $("leaveBtn").addEventListener("click", showHome);
-$("brandHome").addEventListener("click", (event) => { event.preventDefault(); if (!$ ("game").hidden) showHome(); });
 $("newGameBtn").addEventListener("click", resetMatch);
 $("undoBtn").addEventListener("click", undoMove);
 $("flipBtn").addEventListener("click", () => { flipped = !flipped; renderBoard(); });
