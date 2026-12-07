@@ -1,0 +1,19 @@
+MAJOR CHESS UPDATE — FOUNDATION PASS
+
+Included:
+- Main-menu profile modal and player summary.
+- Guest username/avatar persistence on this device.
+- Google sign-in button using Firebase GoogleAuthProvider.
+- Cloud profile storage for Google-authenticated users.
+- Username cooldown check (7 days) in client logic.
+- Elo class/title configuration and Ranked time-control selection screen.
+- Initial RTDB matchmaking slot transaction by class and time control.
+- Service worker cache version bumped and www/ mirrored.
+
+Important remaining integration:
+- Enable Google provider in Firebase Authentication and configure the authorized OAuth domains/client.
+- Enforce username cooldown and Elo writes securely with trusted backend rules/Cloud Functions; client checks alone are not tamper-proof.
+- Connect paired Ranked players to the existing chess board/room lifecycle, clock, result verification and Elo calculation. The current queue can pair users but does not yet launch a playable ranked board.
+- Configure production RTDB rules for rankedQueue/rankedMatches before public release.
+
+Elo boundary correction: Class 4 is 1001–1500; Class 5 is 1501–2000.
