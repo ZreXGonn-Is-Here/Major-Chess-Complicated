@@ -135,35 +135,57 @@ renderAvatarPicker();
 
 async function login() {
   try {
-    if (!auth.currentUser) await guestLogin();
-    uid = auth.currentUser.uid;
+    const user = await ensureAuthReady();
+
+    if (!user) {
+      throw new Error("Autentikasi Firebase gagal.");
+    }
+
+    uid = user.uid;
     accountProfile = null;
-    const profileSnapshot = await get(ref(db, `users/${uid}`));
-    accountProfile = profileSnapshot.exists() ? profileSnapshot.val() : null;
-    if (accountProfile?.username && !$("username").value.trim()) {
-      $("username").value = accountProfile.username;
+
+    const profileSnapshot = await get(
+      ref(db, `users/${uid}`)
+    );
+
+    accountProfile = profileSnapshot.exists()
+      ? profileSnapshot.val()
+      : null;
+
+    // Akun Google: gunakan username dan avatar dari profil.
+    if (!user.isAnonymous) {
+      if (accountProfile?.username) {
+        username = accountProfile.username;
+        $("username").value = username;
+      } else if (user.displayName) {
+        username = user.displayName;
+        $("username").value = username;
+      }
+
+      if (validAvatar(accountProfile?.avatar)) {
+        selectedAvatar = accountProfile.avatar;
+
+        localStorage.setItem(
+          "majorChessAvatar",
+          selectedAvatar
+        );
+
+        renderAvatarPicker();
+      }
+    } else {
+      // Guest tetap memakai nama Guest lokal.
+      username =
+        localStorage.getItem("majorChessGuestName") ||
+        "Guest Player";
+
+      $("username").value = username;
     }
-    if (validAvatar(accountProfile?.avatar)) {
-      selectedAvatar = accountProfile.avatar;
-      localStorage.setItem("majorChessAvatar", selectedAvatar);
-      renderAvatarPicker();
-    }
+
   } catch (error) {
     showMessage("Login gagal: " + error.message);
     throw error;
   }
 }
-
-async function persistAccountProfile() {
-  if (!auth.currentUser || auth.currentUser.isAnonymous) return;
-  await update(ref(db, `users/${uid}`), {
-    username: username.slice(0, 18),
-    avatar: selectedAvatar,
-    updatedAt: serverNow()
-  });
-  accountProfile = { ...(accountProfile || {}), username, avatar: selectedAvatar };
-}
-
 // ==============================
 // UI HELPERS
 // ==============================
