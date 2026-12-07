@@ -11,6 +11,14 @@
         ".read": "auth != null",
         ".write": "auth != null"
       }
+    },
+    "rankedQueue": {
+      "$classId": {
+        "$timeControl": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      }
     }
   }
 }
