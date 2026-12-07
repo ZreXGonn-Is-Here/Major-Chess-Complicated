@@ -1,8 +1,4 @@
-import {
-  auth,
-  db,
-  ensureAuthReady
-} from "./firebase-config.js";
+import { auth, db } from "./firebase-config.js";
 
 import {
   ref,
@@ -25,6 +21,8 @@ let profile = null;
 let queueRef = null;
 let queueUnsub = null;
 let searching = false;
+let authReady = false;
+let initPromise = null;
 
 function message(text) {
   $("rankMessage").textContent = text;
@@ -35,8 +33,8 @@ function drawClasses() {
 
   for (const c of RANKED_CLASSES) {
     const row = document.createElement("div");
-
     row.className = "class-row";
+
     row.innerHTML = `
       <span>${c.name}</span>
       <b>${c.min}–${c.max}</b>
@@ -47,29 +45,57 @@ function drawClasses() {
 }
 
 async function init() {
-  const user = await ensureAuthReady();
+  if (initPromise) return initPromise;
 
-  if (!user) {
-    throw new Error("Autentikasi Firebase gagal.");
-  }
+  initPromise = (async () => {
+    await auth.authStateReady();
 
-  if (!user.isAnonymous) {
-    const snap = await get(ref(db, `users/${user.uid}`));
+    authReady = true;
 
-    profile = snap.val() || {
-      username: user.displayName || "Player",
-      elo: 200
-    };
-  } else {
+    const user = auth.currentUser;
+
+    // Ranked hanya untuk akun permanen.
+    // Jangan membuat Guest atau mengganti sesi akun.
+    if (!user || user.isAnonymous) {
+      profile = null;
+
+      render();
+
+      throw new Error(
+        "Akun Google belum terdeteksi. Kembali ke menu dan login ulang."
+      );
+    }
+
+    const snap = await get(
+      ref(db, `users/${user.uid}`)
+    );
+
+    const savedProfile = snap.val() || {};
+
     profile = {
       username:
-        localStorage.getItem("majorChessGuestName") ||
-        "Guest Player",
-      elo: 200
-    };
-  }
+        savedProfile.username ||
+        user.displayName ||
+        "Player",
 
-  render();
+      avatar:
+        savedProfile.avatar ||
+        "avatar-01.png",
+
+      elo: clampElo(savedProfile.elo ?? 200)
+    };
+
+    render();
+
+    return user;
+  })();
+
+  try {
+    return await initPromise;
+  } catch (error) {
+    initPromise = null;
+    throw error;
+  }
 }
 
 function render() {
@@ -98,26 +124,18 @@ async function stopSearch() {
   $("findMatch").textContent = "FIND RANKED MATCH";
 }
 
-$("findMatch").addEventListener("click", async () => {
-  if (searching) {
-    await stopSearch();
-    message("Pencarian dibatalkan.");
-    return;
-  }
-
+async function findMatch() {
   try {
-    await init();
+    message("Memeriksa akun...");
 
-    const user = auth.currentUser;
+    const user = await init();
 
     if (!user || user.isAnonymous) {
-      message(
-        "Ranked membutuhkan akun permanen. Login Google dari profil di main menu dulu."
-      );
+      message("Ranked hanya tersedia untuk akun permanen.");
       return;
     }
 
-    const elo = clampElo(profile?.elo ?? 200);
+    const elo = clampElo(profile.elo);
     const cls = getRankedClass(elo);
     const control = $("timeControl").value;
 
@@ -135,18 +153,19 @@ $("findMatch").addEventListener("click", async () => {
 
     const myPlayer = {
       uid: user.uid,
-      username:
-        profile.username ||
-        user.displayName ||
-        "Player",
+      username: profile.username,
+      avatar: profile.avatar,
       elo
     };
+
+    message("Mencari lawan...");
 
     const result = await runTransaction(
       slot,
       current => {
         const now = Date.now();
 
+        // Belum ada lawan atau antrean sudah kedaluwarsa.
         if (
           !current ||
           !current.waiting ||
@@ -162,6 +181,7 @@ $("findMatch").addEventListener("click", async () => {
           };
         }
 
+        // Ada pemain lain yang menunggu.
         return {
           status: "paired",
           match: {
@@ -181,9 +201,11 @@ $("findMatch").addEventListener("click", async () => {
       throw new Error("Queue transaction tidak tersimpan.");
     }
 
-    if (result.snapshot.val()?.status === "paired") {
+    const queueData = result.snapshot.val();
+
+    if (queueData?.status === "paired") {
       message(
-        "Pasangan ditemukan. Papan dan pencatatan hasil Ranked masih perlu diintegrasikan ke game online."
+        "Lawan ditemukan. Integrasi papan Ranked dan pencatatan hasil belum tersedia."
       );
 
       queueRef = null;
@@ -191,45 +213,67 @@ $("findMatch").addEventListener("click", async () => {
     }
 
     searching = true;
-
     $("findMatch").textContent = "CANCEL SEARCH";
 
     message(
-      `Mencari lawan ${cls.name} untuk ${control}…`
+      `Mencari lawan ${cls.name} · ${control}...`
     );
 
-    queueUnsub = onValue(slot, snapshot => {
-      const data = snapshot.val();
+    queueUnsub = onValue(
+      slot,
+      snapshot => {
+        const data = snapshot.val();
 
-      if (
-        data?.status === "paired" &&
-        data.match?.players?.some(
-          player => player.uid === user.uid
-        )
-      ) {
-        message(
-          "Lawan ditemukan. Papan dan pencatatan hasil Ranked masih perlu diintegrasikan ke game online."
-        );
+        if (
+          data?.status === "paired" &&
+          data.match?.players?.some(
+            player => player.uid === user.uid
+          )
+        ) {
+          message(
+            "Lawan ditemukan. Integrasi papan Ranked dan pencatatan hasil belum tersedia."
+          );
 
-        searching = false;
+          searching = false;
 
-        $("findMatch").textContent = "FIND RANKED MATCH";
+          $("findMatch").textContent =
+            "FIND RANKED MATCH";
 
-        if (queueUnsub) {
-          queueUnsub();
-          queueUnsub = null;
+          if (queueUnsub) {
+            queueUnsub();
+            queueUnsub = null;
+          }
+
+          queueRef = null;
         }
-
-        queueRef = null;
+      },
+      error => {
+        message("Ranked error: " + error.message);
+        stopSearch();
       }
-    });
+    );
 
   } catch (error) {
     message("Ranked error: " + error.message);
   }
+}
+
+$("findMatch").addEventListener("click", async () => {
+  if (searching) {
+    await stopSearch();
+    message("Pencarian dibatalkan.");
+    return;
+  }
+
+  await findMatch();
 });
 
 window.addEventListener("pagehide", () => {
+  if (queueUnsub) {
+    queueUnsub();
+    queueUnsub = null;
+  }
+
   if (queueRef) {
     remove(queueRef).catch(() => {});
   }
