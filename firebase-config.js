@@ -1,7 +1,10 @@
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 
 import {
   getAuth,
+  browserLocalPersistence,
+  setPersistence,
   signInAnonymously,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -32,11 +35,29 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getDatabase(app);
 
-// Login Guest hanya jika memang belum ada sesi aktif.
-export const guestLogin = () => signInAnonymously(auth);
+// Simpan sesi login agar bertahan saat berpindah halaman.
+export const authPersistenceReady = setPersistence(
+  auth,
+  browserLocalPersistence
+);
 
-// Tunggu Firebase selesai memulihkan sesi sebelumnya.
+// Guest hanya dibuat jika Online Duel memerlukannya
+// dan memang belum ada sesi akun yang aktif.
+export async function guestLogin() {
+  await authPersistenceReady;
+  await auth.authStateReady();
+
+  if (auth.currentUser) {
+    return auth.currentUser;
+  }
+
+  const result = await signInAnonymously(auth);
+  return result.user;
+}
+
+// Tunggu Firebase memulihkan sesi sebelum mengambil akun.
 export async function ensureAuthReady() {
+  await authPersistenceReady;
   await auth.authStateReady();
 
   if (!auth.currentUser) {
@@ -46,25 +67,54 @@ export async function ensureAuthReady() {
   return auth.currentUser;
 }
 
-export const registerAccount = (email, password) =>
-  createUserWithEmailAndPassword(auth, email, password);
+export async function registerAccount(email, password) {
+  await authPersistenceReady;
 
-export const loginAccount = (email, password) =>
-  signInWithEmailAndPassword(auth, email, password);
+  return createUserWithEmailAndPassword(
+    auth,
+    email,
+    password
+  );
+}
 
-export const logoutAccount = () =>
-  signOut(auth);
+export async function loginAccount(email, password) {
+  await authPersistenceReady;
 
-export const resetAccountPassword = email =>
-  sendPasswordResetEmail(auth, email);
+  return signInWithEmailAndPassword(
+    auth,
+    email,
+    password
+  );
+}
+
+export async function logoutAccount() {
+  await authPersistenceReady;
+
+  return signOut(auth);
+}
+
+export async function resetAccountPassword(email) {
+  await authPersistenceReady;
+
+  return sendPasswordResetEmail(auth, email);
+}
 
 export const googleProvider = new GoogleAuthProvider();
 
-export const loginWithGoogle = () =>
-  signInWithPopup(auth, googleProvider);
+export async function loginWithGoogle() {
+  await authPersistenceReady;
 
-export const loginWithGoogleRedirect = () =>
-  signInWithRedirect(auth, googleProvider);
+  return signInWithPopup(auth, googleProvider);
+}
 
-export const getGoogleRedirectResult = () =>
-  getRedirectResult(auth);
+export async function loginWithGoogleRedirect() {
+  await authPersistenceReady;
+
+  return signInWithRedirect(auth, googleProvider);
+}
+
+export async function getGoogleRedirectResult() {
+  await authPersistenceReady;
+
+  return getRedirectResult(auth);
+}
