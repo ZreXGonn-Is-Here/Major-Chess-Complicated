@@ -1,4 +1,9 @@
-import { auth, db } from "./firebase-config.js";
+
+import {
+  auth,
+  db,
+  authPersistenceReady
+} from "./firebase-config.js";
 
 import {
   ref,
@@ -21,7 +26,6 @@ let profile = null;
 let queueRef = null;
 let queueUnsub = null;
 let searching = false;
-let authReady = false;
 let initPromise = null;
 
 function message(text) {
@@ -45,20 +49,21 @@ function drawClasses() {
 }
 
 async function init() {
-  if (initPromise) return initPromise;
+  if (initPromise) {
+    return initPromise;
+  }
 
   initPromise = (async () => {
+    // Tunggu persistensi dan pemulihan sesi Firebase.
+    await authPersistenceReady;
     await auth.authStateReady();
-
-    authReady = true;
 
     const user = auth.currentUser;
 
-    // Ranked hanya untuk akun permanen.
-    // Jangan membuat Guest atau mengganti sesi akun.
+    // Ranked hanya menerima akun permanen.
+    // Jangan membuat Guest atau mengganti akun.
     if (!user || user.isAnonymous) {
       profile = null;
-
       render();
 
       throw new Error(
@@ -131,8 +136,9 @@ async function findMatch() {
     const user = await init();
 
     if (!user || user.isAnonymous) {
-      message("Ranked hanya tersedia untuk akun permanen.");
-      return;
+      throw new Error(
+        "Ranked hanya tersedia untuk akun permanen."
+      );
     }
 
     const elo = clampElo(profile.elo);
@@ -165,7 +171,7 @@ async function findMatch() {
       current => {
         const now = Date.now();
 
-        // Belum ada lawan atau antrean sudah kedaluwarsa.
+        // Buat antrean jika belum ada atau sudah kedaluwarsa.
         if (
           !current ||
           !current.waiting ||
@@ -181,7 +187,7 @@ async function findMatch() {
           };
         }
 
-        // Ada pemain lain yang menunggu.
+        // Pasangkan dengan pemain yang sedang menunggu.
         return {
           status: "paired",
           match: {
@@ -198,7 +204,9 @@ async function findMatch() {
     );
 
     if (!result.committed) {
-      throw new Error("Queue transaction tidak tersimpan.");
+      throw new Error(
+        "Queue transaction tidak tersimpan."
+      );
     }
 
     const queueData = result.snapshot.val();
@@ -213,6 +221,7 @@ async function findMatch() {
     }
 
     searching = true;
+
     $("findMatch").textContent = "CANCEL SEARCH";
 
     message(
