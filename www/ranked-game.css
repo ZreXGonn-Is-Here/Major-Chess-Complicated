@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+body{margin:0;background:#080e13;color:#eeeae0;font-family:Inter,Arial,sans-serif}
+header{display:flex;justify-content:space-between;padding:18px 6%;border-bottom:1px solid #493e2b;color:#d5b36a}
+header a,.top a{color:#d5b36a;text-decoration:none;font-weight:700}
+main{width:min(760px,94%);margin:20px auto}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:16px;font-size:12px}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.players article{display:grid;gap:6px;padding:12px;background:#101b20;border:1px solid #493e2b;border-radius:10px}
+.players small{color:#d5b36a;font-size:10px;letter-spacing:2px}
+.players strong{font-size:24px}
+.board-wrap{padding:8px;background:#111c1e;border:1px solid #806d48;border-radius:10px}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1}
+.sq{border:0;border-radius:0;padding:0;min-width:0;aspect-ratio:1;display:grid;place-items:center}
+.sq.light{background:#d8d8c4}.sq.dark{background:#477b65}
+.sq img{width:94%;height:94%;object-fit:contain;pointer-events:none}
+.sq.selected{background:#c9a951}.sq.legal:after{content:"";width:24%;height:24%;border-radius:50%;background:#263f35;opacity:.7}
+.sq.capture{outline:4px solid #c85c45;outline-offset:-5px}
+.sq:disabled{cursor:default}
+#gameMessage{min-height:22px;color:#e0c47f;text-align:center}
+.actions{display:flex;gap:10px}.actions button{flex:1;padding:13px;border:1px solid #806d48;border-radius:8px;background:#15251f;color:#f0d89b;font-weight:700}
+#resignBtn{background:#48231f;color:#ffd9d2}
+#moveHistory{max-height:150px;overflow:auto;color:#c7d1ca;font-size:12px}
+#result{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:20px}
+#result[hidden]{display:none}
+#result section{width:min(420px,100%);padding:28px;text-align:center;background:#101b20;border:1px solid #806d48;border-radius:16px}
+#result h2{color:#e0c47f}#result a{display:inline-block;margin-top:14px;color:#e0c47f}
+@media(max-width:520px){main{width:96%}.players strong{font-size:19px}}

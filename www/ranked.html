@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080e13">
+<title>Major Chess — Ranked</title>
+<link rel="stylesheet" href="ranked.css">
+</head>
+<body>
+<header><a href="index.html">♛ MAJOR CHESS</a><a href="index.html">← MAIN MENU</a></header>
+<main>
+  <p class="eyebrow">COMPETITIVE LADDER</p>
+  <h1>RANKED MATCH</h1>
+  <p class="intro">Cari lawan berdasarkan kelas Elo dan time control.</p>
+  <section class="rating-card">
+    <small>YOUR RATING</small><strong id="rankElo">200</strong>
+    <b id="rankTitle">First User</b><span id="rankClass">Class 1 · 200–500</span>
+  </section>
+  <section class="panel">
+    <h2>Pilih waktu</h2>
+    <label for="timeControl">TIME CONTROL</label>
+    <select id="timeControl">
+      <optgroup label="Bullet">
+        <option value="1+0">1+0 · Bullet</option><option value="1+1">1+1 · Bullet</option><option value="2+1">2+1 · Bullet</option>
+      </optgroup>
+      <optgroup label="Blitz">
+        <option value="3+0">3+0 · Blitz</option><option value="3+2">3+2 · Blitz</option><option value="5+0">5+0 · Blitz</option><option value="5+3">5+3 · Blitz</option>
+      </optgroup>
+      <optgroup label="Rapid">
+        <option value="10+0">10+0 · Rapid</option><option value="10+5">10+5 · Rapid</option><option value="15+10">15+10 · Rapid</option><option value="30+0">30+0 · Rapid</option>
+      </optgroup>
+    </select>
+    <p class="hint">Hanya Bullet, Blitz, dan Rapid. Pemain harus memilih waktu yang sama.</p>
+    <button id="findMatch" type="button">FIND RANKED MATCH</button>
+    <p id="rankMessage" role="status"></p>
+  </section>
+  <section class="panel classes"><h2>Elo Classes</h2><div id="classList"></div></section>
+  <p class="footnote">Elo awal 200 · Maksimum 2500 · CM 2200 · FM 2300 · IM 2400 · GM 2500</p>
+</main>
+<script type="module" src="ranked.js"></script>
+</body></html>
