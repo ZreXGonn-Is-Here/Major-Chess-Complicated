@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -8,7 +7,8 @@
   <title>Major Chess — Ranked Game</title>
   <link rel="stylesheet" href="ranked-game.css">
 </head>
-<body>
+
+<body data-audio-mode="online">
 
 <header>
   <a href="index.html">♛ MAJOR CHESS</a>
@@ -37,26 +37,14 @@
   </section>
 
   <div class="board-wrap">
-
-    <div class="board-coordinates" aria-hidden="true">
-      <span>A</span><span>B</span><span>C</span><span>D</span>
-      <span>E</span><span>F</span><span>G</span><span>H</span>
-    </div>
+    <div class="board-coordinates" aria-hidden="true"></div>
 
     <div class="board-area">
-      <div class="rank-numbers" aria-hidden="true">
-        <span>8</span><span>7</span><span>6</span><span>5</span>
-        <span>4</span><span>3</span><span>2</span><span>1</span>
-      </div>
-
+      <div class="rank-numbers" aria-hidden="true"></div>
       <div id="board" class="board" aria-label="Ranked chess board"></div>
     </div>
 
-    <div class="board-coordinates" aria-hidden="true">
-      <span>A</span><span>B</span><span>C</span><span>D</span>
-      <span>E</span><span>F</span><span>G</span><span>H</span>
-    </div>
-
+    <div class="board-coordinates" aria-hidden="true"></div>
   </div>
 
   <p id="gameMessage" role="status">
@@ -69,16 +57,66 @@
   </div>
 
   <ol id="moveHistory"></ol>
+
+  <section class="chat-panel">
+    <div class="chat-heading">
+      <span>RANKED LIVE CHAT</span>
+      <span id="chatState">CONNECTING</span>
+    </div>
+
+    <div id="chatMessages" class="chat-messages">
+      <p class="chat-empty">Belum ada pesan.</p>
+    </div>
+
+    <form id="chatForm" class="chat-form">
+      <input
+        id="chatInput"
+        type="text"
+        maxlength="300"
+        placeholder="Tulis pesan..."
+        autocomplete="off"
+      >
+      <button type="submit">➤</button>
+    </form>
+  </section>
 </main>
 
-<div id="result" hidden>
-  <section>
+<!-- CUSTOM CONFIRMATION -->
+<div id="confirmModal" class="custom-modal" hidden>
+  <section class="custom-modal-card" role="dialog" aria-modal="true">
+    <h2 id="confirmTitle">KONFIRMASI</h2>
+    <p id="confirmMessage">Apakah kamu yakin?</p>
+
+    <div class="modal-actions">
+      <button id="confirmCancel" type="button">BATAL</button>
+      <button id="confirmAccept" type="button">OKE</button>
+    </div>
+  </section>
+</div>
+
+<!-- MATCH RESULT -->
+<div id="result" class="result-modal" hidden>
+  <section class="result-card">
     <h2 id="resultTitle">MATCH COMPLETE</h2>
     <p id="resultText"></p>
+
+    <video
+      id="resultVideo"
+      controls
+      playsinline
+      preload="metadata"
+    ></video>
+
+    <p id="videoHint">
+      Jika video tidak otomatis diputar, tekan tombol play.
+    </p>
+
     <a href="ranked.html">BACK TO RANKED</a>
   </section>
 </div>
 
+<script src="audio.js"></script>
 <script type="module" src="ranked-game.js"></script>
+
 </body>
 </html>
