@@ -1,11 +1,15 @@
 
 import { auth, db, authPersistenceReady } from "./firebase-config.js";
 import { Chess } from "./vendor/chess.js";
+
 import {
   ref,
   onValue,
-  runTransaction
+  runTransaction,
+  push,
+  set
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
 import { saveRankedResult } from "./ranked-result.js";
 
 const $ = id => document.getElementById(id);
@@ -16,10 +20,10 @@ const START_FEN =
   "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 const PIECES = {
-  wk: "wK.png", wq: "wQ.png", wr: "wR.png",
-  wb: "wB.png", wn: "wN.png", wp: "wP.png",
-  bk: "bK.png", bq: "bQ.png", br: "bR.png",
-  bb: "bB.png", bn: "bN.png", bp: "bP.png"
+  wk:"wK.png", wq:"wQ.png", wr:"wR.png",
+  wb:"wB.png", wn:"wN.png", wp:"wP.png",
+  bk:"bK.png", bq:"bQ.png", br:"bR.png",
+  bb:"bB.png", bn:"bN.png", bp:"bP.png"
 };
 
 let user = null;
@@ -29,15 +33,30 @@ let chess = new Chess(START_FEN);
 
 let selected = null;
 let legalMoves = [];
+
 let unsubscribe = null;
+let unsubscribeChat = null;
 let timer = null;
+
 let submitting = false;
 let resultSaving = false;
+let resultShown = false;
+let lastMoveSignature = null;
+let initialSnapshot = true;
+let confirmCallback = null;
+
+// ==================================
+// BASIC HELPERS
+// ==================================
+
+function message(value) {
+  $("gameMessage").textContent = value;
+}
 
 function formatClock(seconds) {
   const total = Math.max(0, Math.ceil(seconds));
 
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  return `${String(Math.floor(total / 60)).padStart(2,"0")}:${String(total % 60).padStart(2,"0")}`;
 }
 
 function remaining(color) {
@@ -61,53 +80,69 @@ function renderClocks() {
   $("blackClock").textContent = formatClock(remaining("b"));
 }
 
-// ==============================
-// BOARD RENDERING
-// Mengikuti metode orientasi Online Duel
-// ==============================
+// ==================================
+// CUSTOM CONFIRMATION MODAL
+// ==================================
+
+function askConfirmation(title, text, callback) {
+  $("confirmTitle").textContent = title;
+  $("confirmMessage").textContent = text;
+
+  confirmCallback = callback;
+
+  $("confirmModal").hidden = false;
+}
+
+function closeConfirmation(accepted) {
+  $("confirmModal").hidden = true;
+
+  const callback = confirmCallback;
+  confirmCallback = null;
+
+  if (accepted && callback) {
+    callback();
+  }
+}
+
+$("confirmCancel").addEventListener("click", () => {
+  closeConfirmation(false);
+});
+
+$("confirmAccept").addEventListener("click", () => {
+  closeConfirmation(true);
+});
+
+// ==================================
+// BOARD
+// ==================================
 
 function renderBoard() {
   const board = $("board");
 
-  if (!board) return;
+  if (!board || !match || !myColor) return;
 
-  board.innerHTML = "";
+  board.replaceChildren();
 
-  if (!match || !myColor) return;
-
-  const boardArray = chess.board();
-
-  const isBlack = myColor === "b";
+  const state = chess.board();
+  const flipped = myColor === "b";
 
   for (let row = 0; row < 8; row++) {
     for (let col = 0; col < 8; col++) {
 
-      const actualRow = isBlack
-        ? 7 - row
-        : row;
-
-      const actualCol = isBlack
-        ? 7 - col
-        : col;
+      const actualRow = flipped ? 7 - row : row;
+      const actualCol = flipped ? 7 - col : col;
 
       const position =
-        "abcdefgh"[actualCol] +
-        (8 - actualRow);
+        "abcdefgh"[actualCol] + (8 - actualRow);
 
-      const piece =
-        boardArray[actualRow][actualCol];
+      const piece = state[actualRow][actualCol];
 
       const square = document.createElement("button");
 
       square.type = "button";
-
       square.className =
         "sq " +
-        (
-          (actualRow + actualCol) % 2 === 0
-            ? "light"
-            : "dark"
-        );
+        ((actualRow + actualCol) % 2 === 0 ? "light" : "dark");
 
       if (selected === position) {
         square.classList.add("selected");
@@ -118,9 +153,7 @@ function renderBoard() {
       );
 
       if (possible) {
-        square.classList.add(
-          piece ? "capture" : "legal"
-        );
+        square.classList.add(piece ? "capture" : "legal");
       }
 
       square.disabled =
@@ -129,73 +162,53 @@ function renderBoard() {
         submitting;
 
       if (piece) {
-        const image = document.createElement("img");
+        const img = document.createElement("img");
 
-        image.src =
-          `assets/pieces/${PIECES[piece.color + piece.type]}`;
+        img.src = `assets/pieces/${PIECES[piece.color + piece.type]}`;
+        img.alt = `${piece.color}${piece.type}`;
+        img.draggable = false;
 
-        image.alt =
-          (piece.color === "w" ? "White " : "Black ") +
-          piece.type;
-
-        image.draggable = false;
-
-        image.onerror = () => {
-          image.remove();
-
-          square.textContent =
-            piece.color === "w" ? "♔" : "♚";
-        };
-
-        square.appendChild(image);
+        square.appendChild(img);
       }
 
-      square.addEventListener(
-        "click",
-        () => handleSquare(position)
-      );
+      square.addEventListener("click", () => {
+        handleSquare(position);
+      });
 
       board.appendChild(square);
     }
   }
 
-  // Koordinat horizontal
-  const files = isBlack
-    ? ["H", "G", "F", "E", "D", "C", "B", "A"]
-    : ["A", "B", "C", "D", "E", "F", "G", "H"];
+  const files = flipped
+    ? ["H","G","F","E","D","C","B","A"]
+    : ["A","B","C","D","E","F","G","H"];
+
+  const ranks = flipped
+    ? ["1","2","3","4","5","6","7","8"]
+    : ["8","7","6","5","4","3","2","1"];
 
   document.querySelectorAll(".board-coordinates").forEach(element => {
-    element.innerHTML = "";
+    element.replaceChildren();
 
     files.forEach(file => {
       const span = document.createElement("span");
-
       span.textContent = file;
-
       element.appendChild(span);
     });
   });
 
-  // Koordinat vertikal
-  const ranks = isBlack
-    ? ["1", "2", "3", "4", "5", "6", "7", "8"]
-    : ["8", "7", "6", "5", "4", "3", "2", "1"];
-
   const rankNumbers = document.querySelector(".rank-numbers");
 
   if (rankNumbers) {
-    rankNumbers.innerHTML = "";
+    rankNumbers.replaceChildren();
 
     ranks.forEach(rank => {
       const span = document.createElement("span");
-
       span.textContent = rank;
-
       rankNumbers.appendChild(span);
     });
   }
 
-  // Riwayat langkah
   const history = chess.history();
 
   $("moveHistory").replaceChildren();
@@ -210,19 +223,50 @@ function renderBoard() {
   }
 }
 
-// ==============================
+// ==================================
+// AUDIO: DETECT NEW MOVES
+// ==================================
+
+function detectMoveSound() {
+  const moves = match?.moves || [];
+
+  const last = moves[moves.length - 1];
+
+  if (!last) return;
+
+  const signature =
+    `${last.by || ""}-${last.from || ""}-${last.to || ""}-${last.at || ""}`;
+
+  if (initialSnapshot) {
+    lastMoveSignature = signature;
+    return;
+  }
+
+  if (signature !== lastMoveSignature) {
+    window.MajorChessAudio?.move();
+    lastMoveSignature = signature;
+  }
+}
+
+// ==================================
 // MATCH RENDERING
-// ==============================
+// ==================================
 
 function renderMatch() {
   if (!match) return;
 
+  detectMoveSound();
+
   chess = new Chess(match.fen || START_FEN);
 
-  $("whiteName").textContent = match.players.w.username;
-  $("blackName").textContent = match.players.b.username;
+  $("whiteName").textContent =
+    match.players?.w?.username || "White";
 
-  $("timeControlLabel").textContent = match.timeControl;
+  $("blackName").textContent =
+    match.players?.b?.username || "Black";
+
+  $("timeControlLabel").textContent =
+    match.timeControl || "--";
 
   $("matchStatus").textContent =
     match.status === "playing"
@@ -243,9 +287,9 @@ function renderMatch() {
   }
 }
 
-// ==============================
-// SQUARE INTERACTION
-// ==============================
+// ==================================
+// MOVE INTERACTION
+// ==================================
 
 function handleSquare(square) {
   if (
@@ -273,7 +317,6 @@ function handleSquare(square) {
 
   if (piece?.color === myColor) {
     selected = square;
-
     legalMoves = chess.moves({
       square,
       verbose: true
@@ -302,7 +345,7 @@ function handleSquare(square) {
       "q"
     );
 
-    if (!["q", "r", "b", "n"].includes(choice)) return;
+    if (!["q","r","b","n"].includes(choice)) return;
 
     promotion = choice;
   }
@@ -310,13 +353,12 @@ function handleSquare(square) {
   submitMove(selected, square, promotion);
 }
 
-// ==============================
+// ==================================
 // SUBMIT MOVE
-// ==============================
+// ==================================
 
 async function submitMove(from, to, promotion) {
   submitting = true;
-
   renderBoard();
 
   const now = Date.now();
@@ -324,6 +366,7 @@ async function submitMove(from, to, promotion) {
   try {
     const transaction = await runTransaction(
       ref(db, `rankedMatches/${matchId}`),
+
       current => {
         if (
           !current ||
@@ -343,7 +386,7 @@ async function submitMove(from, to, promotion) {
 
         if (clockLeft <= 0) return;
 
-        const game = new Chess(current.fen);
+        const game = new Chess(current.fen || START_FEN);
 
         let move;
 
@@ -361,6 +404,7 @@ async function submitMove(from, to, promotion) {
 
         const next = {
           ...current,
+
           fen: game.fen(),
 
           moves: [
@@ -411,12 +455,13 @@ async function submitMove(from, to, promotion) {
 
         return next;
       },
+
       { applyLocally: false }
     );
 
     if (!transaction.committed) {
       throw new Error(
-        "Langkah ditolak. Giliran mungkin sudah berubah atau waktu habis."
+        "Langkah ditolak. Giliran berubah atau waktu habis."
       );
     }
 
@@ -428,21 +473,20 @@ async function submitMove(from, to, promotion) {
     renderMatch();
 
   } catch (error) {
-    $("gameMessage").textContent = error.message;
+    message(error.message);
 
     selected = null;
     legalMoves = [];
 
   } finally {
     submitting = false;
-
     renderBoard();
   }
 }
 
-// ==============================
+// ==================================
 // FINISH MATCH
-// ==============================
+// ==================================
 
 async function finishMatch(winner, reason) {
   if (!match || match.status !== "playing") return;
@@ -451,6 +495,7 @@ async function finishMatch(winner, reason) {
 
   const transaction = await runTransaction(
     ref(db, `rankedMatches/${matchId}`),
+
     current => {
       if (!current || current.status !== "playing") return;
 
@@ -465,19 +510,19 @@ async function finishMatch(winner, reason) {
         finishedAt: now
       };
     },
+
     { applyLocally: false }
   );
 
   if (transaction.committed) {
     match = transaction.snapshot.val();
-
     renderMatch();
   }
 }
 
-// ==============================
-// SAVE ELO RESULT
-// ==============================
+// ==================================
+// ELO RESULT
+// ==================================
 
 async function saveMyResult() {
   if (
@@ -511,31 +556,190 @@ async function saveMyResult() {
 
   } catch (error) {
     $("resultText").textContent =
-      `Pertandingan selesai, tetapi Elo gagal disimpan: ${error.message}`;
+      `Elo gagal disimpan: ${error.message}`;
   }
 }
 
-// ==============================
-// RESULT DISPLAY
-// ==============================
+// ==================================
+// VICTORY / DEFEAT VIDEO
+// ==================================
 
 function showResult() {
+  if (resultShown) return;
+
+  resultShown = true;
+
+  const result = match.result || {};
+
+  const outcome = result.draw
+    ? "draw"
+    : result.winner === myColor
+      ? "win"
+      : "lose";
+
   $("resultTitle").textContent =
-    match.result?.draw
-      ? "DRAW"
-      : match.result?.winner === myColor
-        ? "VICTORY"
-        : "DEFEAT";
+    outcome === "win"
+      ? "VICTORY"
+      : outcome === "lose"
+        ? "DEFEAT"
+        : "DRAW";
 
   $("resultText").textContent =
-    match.result?.reason || "Match complete";
+    result.reason || "Match complete";
+
+  const video = $("resultVideo");
+
+  video.pause();
+  video.removeAttribute("src");
+
+  if (outcome === "win" || outcome === "lose") {
+    video.src = `assets/video/${outcome}.mp4`;
+    video.hidden = false;
+    video.load();
+  } else {
+    video.hidden = true;
+  }
+
+  window.MajorChessAudio?.pauseMusic();
 
   $("result").hidden = false;
+
+  if (outcome !== "draw") {
+    const playback = video.play();
+
+    if (playback?.catch) {
+      playback.catch(() => {
+        $("videoHint").textContent =
+          "Tekan tombol play untuk memutar video.";
+      });
+    }
+  }
 }
 
-// ==============================
+// ==================================
+// CHAT
+// ==================================
+
+function renderChat(messages) {
+  const container = $("chatMessages");
+
+  if (!container) return;
+
+  container.replaceChildren();
+
+  const entries = Object.entries(messages || {})
+    .sort((a, b) =>
+      Number(a[1]?.createdAt || 0) -
+      Number(b[1]?.createdAt || 0)
+    )
+    .slice(-50);
+
+  if (!entries.length) {
+    const empty = document.createElement("p");
+    empty.className = "chat-empty";
+    empty.textContent = "Belum ada pesan.";
+    container.appendChild(empty);
+    return;
+  }
+
+  for (const [, item] of entries) {
+    if (!item || typeof item.text !== "string") continue;
+
+    const article = document.createElement("article");
+
+    article.className =
+      "chat-message" +
+      (item.uid === user.uid ? " mine" : "");
+
+    const meta = document.createElement("div");
+    meta.className = "chat-meta";
+
+    const name = document.createElement("strong");
+    name.textContent = item.name || "Player";
+
+    const time = document.createElement("span");
+    time.textContent =
+      new Date(item.createdAt || Date.now())
+        .toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+
+    const body = document.createElement("p");
+    body.textContent = item.text;
+
+    meta.append(name, time);
+    article.append(meta, body);
+
+    container.appendChild(article);
+  }
+
+  container.scrollTop = container.scrollHeight;
+}
+
+function startChatListener() {
+  if (unsubscribeChat) {
+    unsubscribeChat();
+    unsubscribeChat = null;
+  }
+
+  $("chatState").textContent = "CONNECTING";
+
+  unsubscribeChat = onValue(
+    ref(db, `rankedMatches/${matchId}/chat`),
+
+    snapshot => {
+      renderChat(snapshot.val() || {});
+      $("chatState").textContent = "LIVE";
+    },
+
+    error => {
+      $("chatState").textContent = "CHAT ERROR";
+      console.error("Ranked chat:", error);
+    }
+  );
+}
+
+async function sendChatMessage(event) {
+  event.preventDefault();
+
+  const input = $("chatInput");
+  const text = input.value.trim();
+
+  if (!text || !user || !match || !myColor) return;
+  if (text.length > 300) return;
+
+  try {
+    const messageRef = push(
+      ref(db, `rankedMatches/${matchId}/chat`)
+    );
+
+    await set(messageRef, {
+      uid: user.uid,
+      name:
+        match.players?.[myColor]?.username ||
+        user.displayName ||
+        "Player",
+      text,
+      createdAt: Date.now()
+    });
+
+    input.value = "";
+
+  } catch (error) {
+    $("chatState").textContent = "SEND FAILED";
+    message("Chat gagal dikirim: " + error.message);
+  }
+}
+
+$("chatForm").addEventListener(
+  "submit",
+  sendChatMessage
+);
+
+// ==================================
 // CLOCK
-// ==============================
+// ==================================
 
 async function tick() {
   if (!match || match.status !== "playing") return;
@@ -552,9 +756,9 @@ async function tick() {
   }
 }
 
-// ==============================
+// ==================================
 // START
-// ==============================
+// ==================================
 
 async function start() {
   if (!matchId) {
@@ -577,7 +781,7 @@ async function start() {
       const value = snapshot.val();
 
       if (!value) {
-        $("gameMessage").textContent = "Match tidak ditemukan.";
+        message("Match tidak ditemukan.");
         return;
       }
 
@@ -591,52 +795,65 @@ async function start() {
             : null;
 
       if (!myColor) {
-        $("gameMessage").textContent =
-          "Akun ini bukan peserta pertandingan.";
-
+        message("Akun ini bukan peserta pertandingan.");
         return;
       }
 
       renderMatch();
+
+      if (initialSnapshot) {
+        initialSnapshot = false;
+        startChatListener();
+      }
     },
 
     error => {
-      $("gameMessage").textContent = error.message;
+      message("Koneksi gagal: " + error.message);
     }
   );
 
   timer = setInterval(tick, 250);
 }
 
-// ==============================
-// BUTTON EVENTS
-// ==============================
+// ==================================
+// BUTTONS
+// ==================================
 
 $("resignBtn").addEventListener("click", () => {
-  if (confirm("Yakin ingin menyerah?")) {
-    finishMatch(
-      myColor === "w" ? "b" : "w",
-      "Resignation"
-    ).catch(error => {
-      $("gameMessage").textContent = error.message;
-    });
-  }
+  if (!match || match.status !== "playing") return;
+
+  askConfirmation(
+    "MENYERAH?",
+    "Apakah kamu yakin ingin menyerah dalam pertandingan ini?",
+    () => {
+      finishMatch(
+        myColor === "w" ? "b" : "w",
+        "Resignation"
+      ).catch(error => message(error.message));
+    }
+  );
 });
 
 $("leaveBtn").addEventListener("click", () => {
-  if (
-    confirm("Keluar dari layar pertandingan? Match tetap berjalan.")
-  ) {
-    location.href = "ranked.html";
-  }
+  askConfirmation(
+    "KELUAR MATCH?",
+    "Pertandingan tetap berjalan meskipun kamu meninggalkan halaman ini.",
+    () => {
+      location.href = "ranked.html";
+    }
+  );
 });
 
 window.addEventListener("pagehide", () => {
   if (unsubscribe) unsubscribe();
-
+  if (unsubscribeChat) unsubscribeChat();
   if (timer) clearInterval(timer);
+
+  const video = $("resultVideo");
+
+  if (video) video.pause();
 });
 
 start().catch(error => {
-  $("gameMessage").textContent = error.message;
+  message(error.message);
 });
