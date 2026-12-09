@@ -190,6 +190,49 @@ async function login() {
     throw error;
   }
 }
+
+async function persistAccountProfile() {
+  const user = auth.currentUser;
+
+  if (!user || user.uid !== uid) {
+    throw new Error("Sesi akun tidak valid.");
+  }
+
+  const cleanUsername =
+    String(username || "Player").trim().slice(0, 18) || "Player";
+
+  const cleanAvatar = validAvatar(selectedAvatar)
+    ? selectedAvatar
+    : DEFAULT_AVATAR;
+
+  // Guest tidak perlu menyimpan profil ke database.
+  if (user.isAnonymous) {
+    localStorage.setItem("majorChessGuestName", cleanUsername);
+
+    accountProfile = {
+      ...(accountProfile || {}),
+      username: cleanUsername,
+      avatar: cleanAvatar
+    };
+
+    return;
+  }
+
+  // Update hanya username dan avatar.
+  // Elo dan data profil lainnya tidak ditimpa.
+  await update(ref(db, `users/${uid}`), {
+    username: cleanUsername,
+    avatar: cleanAvatar
+  });
+
+  accountProfile = {
+    ...(accountProfile || {}),
+    username: cleanUsername,
+    avatar: cleanAvatar
+  };
+}
+
+
 // ==============================
 // UI HELPERS
 // ==============================
