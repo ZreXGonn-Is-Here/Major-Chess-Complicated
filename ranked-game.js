@@ -117,7 +117,6 @@ function renderBoard() {
   }
 }
 
-}
 function renderMatch() {
   if(!match)return;
   chess=new Chess(match.fen||START_FEN);
