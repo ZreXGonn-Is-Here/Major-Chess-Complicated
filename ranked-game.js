@@ -24,35 +24,99 @@ function renderClocks() {
   $("whiteClock").textContent=formatClock(remaining("w"));
   $("blackClock").textContent=formatClock(remaining("b"));
 }
+
 function renderBoard() {
-  const board=$("board");
+  const board = $("board");
+  const boardWrap = document.querySelector(".board-wrap");
+
+  // Putar papan jika pemain menggunakan bidak hitam.
+  const flipped = myColor === "b";
+  boardWrap.classList.toggle("flipped", flipped);
+
   board.replaceChildren();
-  const state=chess.board();
-  for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
-    const square="abcdefgh"[col]+(8-row);
-    const piece=state[row][col];
-    const button=document.createElement("button");
-    button.type="button";
-    button.className=`sq ${(row+col)%2===0?"light":"dark"}`;
-    if(selected===square)button.classList.add("selected");
-    if(legalMoves.some(move=>move.to===square))button.classList.add(piece?"capture":"legal");
-    button.disabled=match?.status!=="playing"||chess.turn()!==myColor||submitting;
-    if(piece) {
-      const image=document.createElement("img");
-      image.src=`assets/pieces/${PIECES[piece.color+piece.type]}`;
-      image.alt=`${piece.color}${piece.type}`;
-      button.append(image);
+
+  const state = chess.board();
+
+  // Putih: kiri ke kanan A-H, atas ke bawah 8-1.
+  // Hitam: kiri ke kanan H-A, atas ke bawah 1-8.
+  const rows = flipped
+    ? [7, 6, 5, 4, 3, 2, 1, 0]
+    : [0, 1, 2, 3, 4, 5, 6, 7];
+
+  const cols = flipped
+    ? [7, 6, 5, 4, 3, 2, 1, 0]
+    : [0, 1, 2, 3, 4, 5, 6, 7];
+
+  for (const row of rows) {
+    for (const col of cols) {
+      const square = "abcdefgh"[col] + (8 - row);
+      const piece = state[row][col];
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `sq ${(row + col) % 2 === 0 ? "light" : "dark"}`;
+
+      if (selected === square) button.classList.add("selected");
+
+      if (legalMoves.some(move => move.to === square)) {
+        button.classList.add(piece ? "capture" : "legal");
+      }
+
+      button.disabled =
+        match?.status !== "playing" ||
+        chess.turn() !== myColor ||
+        submitting;
+
+      if (piece) {
+        const img = document.createElement("img");
+        img.src = `assets/pieces/${PIECES[piece.color + piece.type]}`;
+        img.alt = `${piece.color}${piece.type}`;
+        button.append(img);
+      }
+
+      button.addEventListener("click", () => handleSquare(square));
+      board.append(button);
     }
-    button.addEventListener("click",()=>handleSquare(square));
-    board.append(button);
   }
-  const history=chess.history();
+
+  // Perbarui koordinat agar mengikuti orientasi papan.
+  const files = flipped
+    ? ["H", "G", "F", "E", "D", "C", "B", "A"]
+    : ["A", "B", "C", "D", "E", "F", "G", "H"];
+
+  const ranks = flipped
+    ? ["1", "2", "3", "4", "5", "6", "7", "8"]
+    : ["8", "7", "6", "5", "4", "3", "2", "1"];
+
+  document.querySelectorAll(".board-coordinates").forEach(element => {
+    element.replaceChildren();
+
+    files.forEach(file => {
+      const span = document.createElement("span");
+      span.textContent = file;
+      element.append(span);
+    });
+  });
+
+  const rankNumbers = document.querySelector(".rank-numbers");
+  rankNumbers.replaceChildren();
+
+  ranks.forEach(rank => {
+    const span = document.createElement("span");
+    span.textContent = rank;
+    rankNumbers.append(span);
+  });
+
+  const history = chess.history();
   $("moveHistory").replaceChildren();
-  for(let i=0;i<history.length;i+=2) {
-    const li=document.createElement("li");
-    li.textContent=`${Math.floor(i/2)+1}. ${history[i]||""} ${history[i+1]||""}`;
+
+  for (let i = 0; i < history.length; i += 2) {
+    const li = document.createElement("li");
+    li.textContent = `${Math.floor(i / 2) + 1}. ${history[i] || ""} ${history[i + 1] || ""}`;
     $("moveHistory").append(li);
   }
+}
+
 }
 function renderMatch() {
   if(!match)return;
