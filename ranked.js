@@ -25,14 +25,17 @@ import {
 const $ = id => document.getElementById(id);
 
 const QUEUE_TTL = 120000;
+
 const START_FEN =
   "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 let profile = null;
 let queueRef = null;
 let poolRef = null;
+
 let poolUnsub = null;
 let matchUnsub = null;
+
 let searching = false;
 let starting = false;
 let initPromise = null;
@@ -175,7 +178,14 @@ function watchMatch(matchId, user) {
         return;
       }
 
-      openGame(matchId);
+      if (match.status === "playing") {
+        openGame(matchId);
+      } else {
+        message("Pertandingan sudah selesai.");
+        searching = false;
+        $("findMatch").textContent = "FIND RANKED MATCH";
+        stopListeners();
+      }
     },
 
     error => {
@@ -246,6 +256,31 @@ async function cancelSearch() {
   $("findMatch").textContent = "FIND RANKED MATCH";
 }
 
+async function cleanOldTicket(user) {
+  const oldSnapshot = await get(queueRef);
+  const oldTicket = oldSnapshot.val();
+
+  if (!oldTicket) return;
+
+  // Tiket paired lama tidak boleh dipakai sebagai pasangan baru.
+  if (oldTicket.status === "paired" && oldTicket.matchId) {
+    const matchSnapshot = await get(
+      ref(db, `rankedMatches/${oldTicket.matchId}`)
+    );
+
+    const oldMatch = matchSnapshot.val();
+
+    // Jika pertandingan masih berlangsung, izinkan pemain masuk kembali.
+    if (oldMatch?.status === "playing") {
+      openGame(oldTicket.matchId);
+      return "rejoin";
+    }
+  }
+
+  // Hapus tiket lama yang sudah selesai atau kedaluwarsa.
+  await remove(queueRef);
+}
+
 async function findMatch() {
   if (starting || searching) return;
 
@@ -279,6 +314,11 @@ async function findMatch() {
     poolRef = ref(db, poolPath);
     queueRef = ref(db, `${poolPath}/${user.uid}`);
 
+    // Bersihkan tiket lama sebelum membuat pencarian baru.
+    const cleanupResult = await cleanOldTicket(user);
+
+    if (cleanupResult === "rejoin") return;
+
     const now = Date.now();
 
     const me = {
@@ -299,8 +339,8 @@ async function findMatch() {
 
     message("Menghubungkan antrean...");
 
-    // TRANSAKSI ATOMIK PADA SELURUH POOL
-
+    // Transaksi dilakukan pada seluruh pool agar dua pemain
+    // tidak bisa mengambil lawan yang sama secara bersamaan.
     const transaction = await runTransaction(
       poolRef,
 
@@ -310,7 +350,7 @@ async function findMatch() {
             ? { ...current }
             : {};
 
-        // Hapus antrean kedaluwarsa.
+        // Hapus antrean yang sudah kedaluwarsa.
         for (const [uid, entry] of Object.entries(pool)) {
           if (
             entry?.status === "waiting" &&
@@ -320,14 +360,13 @@ async function findMatch() {
           }
         }
 
-        // Jangan membuat pasangan kedua.
         const own = pool[user.uid];
 
         if (own?.status === "paired" && own.matchId) {
-          return pool;
+          return;
         }
 
-        // Cari lawan.
+        // Cari pemain lain yang masih menunggu.
         const candidate = Object.entries(pool)
           .filter(([uid, entry]) =>
             uid !== user.uid &&
@@ -339,7 +378,7 @@ async function findMatch() {
             Number(b[1].createdAt || 0)
           )[0];
 
-        // Belum ada lawan.
+        // Belum ada lawan: simpan tiket dan tunggu.
         if (!candidate) {
           pool[user.uid] = me;
           return pool;
@@ -354,7 +393,7 @@ async function findMatch() {
           elo: clampElo(opponent.elo ?? 200)
         };
 
-        // Pemain putih.
+        // Pemain pertama menjadi putih.
         pool[opponentUid] = {
           ...opponent,
           status: "paired",
@@ -365,7 +404,7 @@ async function findMatch() {
           pairedAt: now
         };
 
-        // Pemain hitam.
+        // Pemain kedua menjadi hitam.
         pool[user.uid] = {
           ...me,
           status: "paired",
@@ -382,7 +421,7 @@ async function findMatch() {
       { applyLocally: false }
     );
 
-    let finalPool = transaction.snapshot?.val() || {};
+    const finalPool = transaction.snapshot?.val() || {};
     let entry = finalPool[user.uid];
 
     if (!entry) {
@@ -393,6 +432,12 @@ async function findMatch() {
       throw new Error("Data antrean tidak ditemukan.");
     }
 
+    if (!transaction.committed && entry.status !== "paired") {
+      throw new Error(
+        "Transaksi gagal. Periksa Firebase Rules."
+      );
+    }
+
     queueState = entry.status;
 
     searching = true;
@@ -400,13 +445,9 @@ async function findMatch() {
 
     $("findMatch").textContent = "CANCEL SEARCH";
 
-    // SUDAH DIPASANGKAN
-
+    // Jika sudah dipasangkan, pembuat pasangan membuat data match.
     if (entry.status === "paired" && entry.matchId) {
-
-      // Hanya pembuat pasangan membuat data pertandingan.
       if (entry.createdBy === user.uid) {
-
         const opponent = entry.opponent;
 
         const [minutes, increment] =
@@ -462,14 +503,7 @@ async function findMatch() {
       return;
     }
 
-    if (!transaction.committed) {
-      throw new Error(
-        "Transaksi gagal. Periksa Firebase Rules."
-      );
-    }
-
-    // MENUNGGU LAWAN
-
+    // Belum ada lawan. Tetap menunggu.
     message(
       `Mencari lawan ${rank.name} · ${control}...`
     );
