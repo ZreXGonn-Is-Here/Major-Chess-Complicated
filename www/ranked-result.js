@@ -1,4 +1,3 @@
-
 import { clampElo } from "./ranked-config.js";
 
 import {
