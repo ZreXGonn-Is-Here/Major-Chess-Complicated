@@ -1,23 +1,84 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080e13"><title>Major Chess — Ranked Game</title>
-<link rel="stylesheet" href="ranked-game.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080e13">
+  <title>Major Chess — Ranked Game</title>
+  <link rel="stylesheet" href="ranked-game.css">
 </head>
 <body>
-<header><a href="index.html">♛ MAJOR CHESS</a><span>RANKED MATCH</span></header>
+
+<header>
+  <a href="index.html">♛ MAJOR CHESS</a>
+  <span>RANKED MATCH</span>
+</header>
+
 <main>
-  <div class="top"><a href="ranked.html">← RANKED</a><strong id="matchStatus">CONNECTING...</strong><span id="timeControlLabel">--</span></div>
+  <div class="top">
+    <a href="ranked.html">← RANKED</a>
+    <strong id="matchStatus">CONNECTING...</strong>
+    <span id="timeControlLabel">--</span>
+  </div>
+
   <section class="players">
-    <article><small>BLACK</small><b id="blackName">Opponent</b><strong id="blackClock">00:00</strong></article>
-    <article><small>WHITE</small><b id="whiteName">You</b><strong id="whiteClock">00:00</strong></article>
+    <article>
+      <small>BLACK</small>
+      <b id="blackName">Opponent</b>
+      <strong id="blackClock">00:00</strong>
+    </article>
+
+    <article>
+      <small>WHITE</small>
+      <b id="whiteName">You</b>
+      <strong id="whiteClock">00:00</strong>
+    </article>
   </section>
-  <div class="board-wrap"><div id="board" class="board" aria-label="Ranked chess board"></div></div>
-  <p id="gameMessage" role="status">Menghubungkan pertandingan...</p>
-  <div class="actions"><button id="resignBtn" type="button">RESIGN</button><button id="leaveBtn" type="button">LEAVE MATCH</button></div>
+
+  <div class="board-wrap">
+
+    <div class="board-coordinates" aria-hidden="true">
+      <span>A</span><span>B</span><span>C</span><span>D</span>
+      <span>E</span><span>F</span><span>G</span><span>H</span>
+    </div>
+
+    <div class="board-area">
+      <div class="rank-numbers" aria-hidden="true">
+        <span>8</span><span>7</span><span>6</span><span>5</span>
+        <span>4</span><span>3</span><span>2</span><span>1</span>
+      </div>
+
+      <div id="board" class="board" aria-label="Ranked chess board"></div>
+    </div>
+
+    <div class="board-coordinates" aria-hidden="true">
+      <span>A</span><span>B</span><span>C</span><span>D</span>
+      <span>E</span><span>F</span><span>G</span><span>H</span>
+    </div>
+
+  </div>
+
+  <p id="gameMessage" role="status">
+    Menghubungkan pertandingan...
+  </p>
+
+  <div class="actions">
+    <button id="resignBtn" type="button">RESIGN</button>
+    <button id="leaveBtn" type="button">LEAVE MATCH</button>
+  </div>
+
   <ol id="moveHistory"></ol>
 </main>
-<div id="result" hidden><section><h2 id="resultTitle">MATCH COMPLETE</h2><p id="resultText"></p><a href="ranked.html">BACK TO RANKED</a></section></div>
+
+<div id="result" hidden>
+  <section>
+    <h2 id="resultTitle">MATCH COMPLETE</h2>
+    <p id="resultText"></p>
+    <a href="ranked.html">BACK TO RANKED</a>
+  </section>
+</div>
+
 <script type="module" src="ranked-game.js"></script>
-</body></html>
+</body>
+</html>
