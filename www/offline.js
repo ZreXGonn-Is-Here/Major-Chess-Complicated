@@ -1,6 +1,13 @@
 import { Chess } from "./vendor/chess.js";
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 
 const $ = (id) => document.getElementById(id);
+if (Capacitor.getPlatform() === "android") {
+  App.addListener("backButton", () => {
+    window.location.replace("index.html");
+  }).catch(console.error);
+}
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const PIECES = {
   wk: "wK.png", wq: "wQ.png", wr: "wR.png", wb: "wB.png", wn: "wN.png", wp: "wP.png",
