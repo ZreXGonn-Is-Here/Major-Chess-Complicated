@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "major-chess-pwa-v5";
+const CACHE_NAME = "major-chess-pwa-v6";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
