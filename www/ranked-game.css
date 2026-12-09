@@ -336,17 +336,3 @@ main {
   }
 }
 
-
-/* PLAYER BOARD ORIENTATION */
-
-.board {
-  transition: transform 0.25s ease;
-}
-
-.board-wrap.flipped .board {
-  transform: rotate(180deg);
-}
-
-.board-wrap.flipped .sq {
-  transform: rotate(180deg);
-}
