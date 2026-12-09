@@ -13,8 +13,12 @@ import {
   update
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 
-import { auth, db, guestLogin } from "./firebase-config.js";
-
+import {
+  auth,
+  db,
+  guestLogin,
+  ensureAuthReady
+} from "./firebase-config.js";
 const $ = id => document.getElementById(id);
 
 const START_FEN =
