@@ -1,27 +1,310 @@
-*{box-sizing:border-box}
-body{margin:0;background:#080e13;color:#eeeae0;font-family:Inter,Arial,sans-serif}
-header{display:flex;justify-content:space-between;padding:18px 6%;border-bottom:1px solid #493e2b;color:#d5b36a}
-header a,.top a{color:#d5b36a;text-decoration:none;font-weight:700}
-main{width:min(760px,94%);margin:20px auto}
-.top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:16px;font-size:12px}
-.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.players article{display:grid;gap:6px;padding:12px;background:#101b20;border:1px solid #493e2b;border-radius:10px}
-.players small{color:#d5b36a;font-size:10px;letter-spacing:2px}
-.players strong{font-size:24px}
-.board-wrap{padding:8px;background:#111c1e;border:1px solid #806d48;border-radius:10px}
-.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1}
-.sq{border:0;border-radius:0;padding:0;min-width:0;aspect-ratio:1;display:grid;place-items:center}
-.sq.light{background:#d8d8c4}.sq.dark{background:#477b65}
-.sq img{width:94%;height:94%;object-fit:contain;pointer-events:none}
-.sq.selected{background:#c9a951}.sq.legal:after{content:"";width:24%;height:24%;border-radius:50%;background:#263f35;opacity:.7}
-.sq.capture{outline:4px solid #c85c45;outline-offset:-5px}
-.sq:disabled{cursor:default}
-#gameMessage{min-height:22px;color:#e0c47f;text-align:center}
-.actions{display:flex;gap:10px}.actions button{flex:1;padding:13px;border:1px solid #806d48;border-radius:8px;background:#15251f;color:#f0d89b;font-weight:700}
-#resignBtn{background:#48231f;color:#ffd9d2}
-#moveHistory{max-height:150px;overflow:auto;color:#c7d1ca;font-size:12px}
-#result{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:20px}
-#result[hidden]{display:none}
-#result section{width:min(420px,100%);padding:28px;text-align:center;background:#101b20;border:1px solid #806d48;border-radius:16px}
-#result h2{color:#e0c47f}#result a{display:inline-block;margin-top:14px;color:#e0c47f}
-@media(max-width:520px){main{width:96%}.players strong{font-size:19px}}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+body {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  overflow-x: hidden;
+  background: #080e13;
+  color: #eeeae0;
+  font-family: Inter, Arial, sans-serif;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 6%;
+  border-bottom: 1px solid #493e2b;
+  color: #d5b36a;
+}
+
+header a,
+.top a {
+  color: #d5b36a;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+main {
+  width: min(760px, 94%);
+  min-width: 0;
+  margin: 20px auto;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 12px;
+}
+
+.players {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.players article {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  background: #101b20;
+  border: 1px solid #493e2b;
+  border-radius: 10px;
+}
+
+.players small {
+  color: #d5b36a;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.players b {
+  overflow-wrap: anywhere;
+}
+
+.players strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* BOARD FRAME — mengikuti pola Online/Offline Duel */
+
+.board-wrap {
+  display: block;
+  width: 100%;
+  max-width: 620px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 8px;
+  overflow: hidden;
+  background: #111c1e;
+  border: 1px solid rgba(213, 179, 106, .5);
+  border-radius: 10px;
+  box-shadow: 0 20px 65px rgba(0, 0, 0, .4);
+}
+
+/* Papan wajib memiliki 8 kolom dan 8 baris */
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Setiap kotak */
+
+.sq {
+  position: relative;
+  display: grid;
+  place-items: center;
+
+  width: 100%;
+  height: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+
+  aspect-ratio: auto;
+  overflow: hidden;
+
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sq.light {
+  background: #d8d8c4;
+}
+
+.sq.dark {
+  background: #477b65;
+}
+
+.sq img {
+  display: block;
+  width: 88%;
+  height: 88%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sq.selected {
+  background: #c9a951;
+}
+
+.sq.legal::after {
+  content: "";
+  position: absolute;
+  width: 25%;
+  height: 25%;
+  border-radius: 50%;
+  background: rgba(17, 31, 24, .45);
+  pointer-events: none;
+}
+
+.sq.capture {
+  outline: 4px solid rgba(200, 92, 69, .8);
+  outline-offset: -5px;
+}
+
+.sq:disabled {
+  cursor: default;
+}
+
+/* Informasi pertandingan */
+
+#gameMessage {
+  min-height: 22px;
+  color: #e0c47f;
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.actions button {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 10px;
+  border: 1px solid #806d48;
+  border-radius: 8px;
+  background: #15251f;
+  color: #f0d89b;
+  font-weight: 700;
+}
+
+#resignBtn {
+  background: #48231f;
+  color: #ffd9d2;
+}
+
+#moveHistory {
+  max-height: 150px;
+  overflow: auto;
+  color: #c7d1ca;
+  font-size: 12px;
+}
+
+/* Result modal */
+
+#result {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+
+  display: grid;
+  place-items: center;
+
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+
+  background: rgba(0, 0, 0, .78);
+}
+
+#result[hidden] {
+  display: none;
+}
+
+#result section {
+  width: min(420px, 100%);
+  max-height: 90%;
+  overflow: auto;
+  padding: 28px;
+  text-align: center;
+
+  background: #101b20;
+  border: 1px solid #806d48;
+  border-radius: 16px;
+}
+
+#result h2 {
+  color: #e0c47f;
+}
+
+#result a {
+  display: inline-block;
+  margin-top: 14px;
+  color: #e0c47f;
+}
+
+/* Mobile */
+
+@media (max-width: 520px) {
+  main {
+    width: 96%;
+    margin: 14px auto;
+  }
+
+  header {
+    padding: 16px 4%;
+    font-size: 13px;
+  }
+
+  .players strong {
+    font-size: 19px;
+  }
+
+  .board-wrap {
+    width: 100%;
+    padding: 5px;
+  }
+
+  .sq img {
+    width: 94%;
+    height: 94%;
+  }
+
+  .actions button {
+    padding: 12px 6px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 360px) {
+  main {
+    width: 98%;
+  }
+
+  .board-wrap {
+    padding: 3px;
+  }
+
+  .players article {
+    padding: 9px;
+  }
+}
