@@ -1,8 +1,46 @@
+const CACHE_NAME = "major-chess-pwa-v7";
 
-const CACHE_NAME = "major-chess-pwa-v6";
+const APP_SHELL = [
+  "./",
+  "./index.html",
+  "./online.html",
+  "./offline.html",
+  "./account.html",
+  "./offline.css",
+  "./online.css",
+  "./lobby.css",
+  "./account.css",
+  "./offline.js",
+  "./online.js",
+  "./lobby.js",
+  "./account.js",
+  "./audio.js",
+  "./firebase-config.js",
+  "./manifest.json",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./assets/chess-hero.jpg",
+  ...Array.from({length: 15}, (_, i) =>
+    `./assets/avatars/avatar-${String(i + 1).padStart(2, "0")}.png`
+  ),
+  ...["bB","bK","bN","bP","bQ","bR","wB","wK","wN","wP","wQ","wR"]
+    .map(piece => `./assets/pieces/${piece}.png`)
+];
 
 self.addEventListener("install", event => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache =>
+        Promise.all(
+          APP_SHELL.map(file =>
+            cache.add(file).catch(error => {
+              console.warn("Precache dilewati:", file, error);
+            })
+          )
+        )
+      )
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", event => {
@@ -11,10 +49,9 @@ self.addEventListener("activate", event => {
       .then(keys =>
         Promise.all(
           keys
-            .filter(
-              key =>
-                key.startsWith("major-chess-") &&
-                key !== CACHE_NAME
+            .filter(key =>
+              key.startsWith("major-chess-") &&
+              key !== CACHE_NAME
             )
             .map(key => caches.delete(key))
         )
@@ -30,59 +67,45 @@ self.addEventListener("fetch", event => {
   if (
     url.origin !== self.location.origin ||
     request.method !== "GET"
-  ) {
-    return;
-  }
+  ) return;
 
-  // Jangan cache audio/video.
-  if (/\/assets\/(audio|video)\//.test(url.pathname)) {
-    return;
-  }
+  if (/\/assets\/(audio|video)\//.test(url.pathname)) return;
 
-  // HTML, JS, CSS, dan JSON: jaringan dulu.
-  if (
+  const networkFirst =
     request.mode === "navigate" ||
-    /\.(js|css|html|json)$/.test(url.pathname)
-  ) {
+    /\.(js|css|html|json)$/.test(url.pathname);
+
+  if (networkFirst) {
     event.respondWith(
       fetch(request)
         .then(response => {
           if (response && response.ok) {
             const copy = response.clone();
-
             caches.open(CACHE_NAME)
               .then(cache => cache.put(request, copy))
               .catch(() => {});
           }
-
           return response;
         })
         .catch(async () => {
           const cached = await caches.match(request);
 
-          if (cached) {
-            return cached;
-          }
+          if (cached) return cached;
 
           if (request.mode === "navigate") {
-            return (
-              await caches.match("./index.html")
-            ) || Response.error();
+            return await caches.match("./index.html") ||
+              Response.error();
           }
 
           return Response.error();
         })
     );
-
     return;
   }
 
-  // Aset gambar: cache-first.
   event.respondWith(
     caches.match(request).then(cached => {
-      if (cached) {
-        return cached;
-      }
+      if (cached) return cached;
 
       return fetch(request).then(response => {
         if (
@@ -91,7 +114,6 @@ self.addEventListener("fetch", event => {
           response.type === "basic"
         ) {
           const copy = response.clone();
-
           caches.open(CACHE_NAME)
             .then(cache => cache.put(request, copy))
             .catch(() => {});
