@@ -1,4 +1,3 @@
-
 import {
   RANKED_MIN_ELO,
   RANKED_MAX_ELO,
