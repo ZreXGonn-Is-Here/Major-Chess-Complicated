@@ -1,4 +1,3 @@
-
 const CACHE_NAME = "major-chess-pwa-v6";
 
 self.addEventListener("install", event => {
