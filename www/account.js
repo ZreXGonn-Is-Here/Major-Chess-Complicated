@@ -1,4 +1,4 @@
-import { ref, get, set, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+import { ref, get, set, update } from "firebase/database";
 import { auth, db, registerAccount, loginAccount, logoutAccount, resetAccountPassword } from "./firebase-config.js";
 
 const $ = id => document.getElementById(id);

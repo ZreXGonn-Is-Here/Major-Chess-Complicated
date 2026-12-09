@@ -1,4 +1,4 @@
-import { ref, get, set, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+import { ref, get, set, update } from "firebase/database";
 import { auth, db, loginWithGoogle, logoutAccount, getGoogleRedirectResult } from "./firebase-config.js";
 import { clampElo, getRankLabel } from "./ranked-config.js";
 

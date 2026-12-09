@@ -1,6 +1,4 @@
-
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-
+import { initializeApp } from "firebase/app";
 import {
   getAuth,
   browserLocalPersistence,
@@ -13,12 +11,12 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
-  getRedirectResult
-} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-
-import {
-  getDatabase
-} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+  getRedirectResult,
+  signInWithCredential
+} from "firebase/auth";
+import { getDatabase } from "firebase/database";
+import { Capacitor } from "@capacitor/core";
+import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAQqjBSZQ6yA3Vfoz151ioX5jMcXHo6QRc",
@@ -31,71 +29,46 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-
 export const auth = getAuth(app);
 export const db = getDatabase(app);
 
-// Simpan sesi login agar bertahan saat berpindah halaman.
 export const authPersistenceReady = setPersistence(
   auth,
   browserLocalPersistence
 );
 
-// Guest hanya dibuat jika Online Duel memerlukannya
-// dan memang belum ada sesi akun yang aktif.
 export async function guestLogin() {
   await authPersistenceReady;
   await auth.authStateReady();
-
-  if (auth.currentUser) {
-    return auth.currentUser;
-  }
-
+  if (auth.currentUser) return auth.currentUser;
   const result = await signInAnonymously(auth);
   return result.user;
 }
 
-// Tunggu Firebase memulihkan sesi sebelum mengambil akun.
 export async function ensureAuthReady() {
   await authPersistenceReady;
   await auth.authStateReady();
-
-  if (!auth.currentUser) {
-    await guestLogin();
-  }
-
+  if (!auth.currentUser) await guestLogin();
   return auth.currentUser;
 }
 
 export async function registerAccount(email, password) {
   await authPersistenceReady;
-
-  return createUserWithEmailAndPassword(
-    auth,
-    email,
-    password
-  );
+  return createUserWithEmailAndPassword(auth, email, password);
 }
 
 export async function loginAccount(email, password) {
   await authPersistenceReady;
-
-  return signInWithEmailAndPassword(
-    auth,
-    email,
-    password
-  );
+  return signInWithEmailAndPassword(auth, email, password);
 }
 
 export async function logoutAccount() {
   await authPersistenceReady;
-
   return signOut(auth);
 }
 
 export async function resetAccountPassword(email) {
   await authPersistenceReady;
-
   return sendPasswordResetEmail(auth, email);
 }
 
@@ -104,17 +77,28 @@ export const googleProvider = new GoogleAuthProvider();
 export async function loginWithGoogle() {
   await authPersistenceReady;
 
+  if (Capacitor.isNativePlatform()) {
+    const result = await FirebaseAuthentication.signInWithGoogle();
+    const idToken = result.credential?.idToken;
+
+    if (!idToken) {
+      throw new Error("Google login tidak mengembalikan ID Token.");
+    }
+
+    const credential = GoogleAuthProvider.credential(idToken);
+    return signInWithCredential(auth, credential);
+  }
+
   return signInWithPopup(auth, googleProvider);
 }
 
 export async function loginWithGoogleRedirect() {
   await authPersistenceReady;
-
+  if (Capacitor.isNativePlatform()) return loginWithGoogle();
   return signInWithRedirect(auth, googleProvider);
 }
 
 export async function getGoogleRedirectResult() {
   await authPersistenceReady;
-
   return getRedirectResult(auth);
 }

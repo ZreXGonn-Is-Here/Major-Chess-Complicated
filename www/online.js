@@ -11,7 +11,7 @@ import {
   onDisconnect,
   push,
   update
-} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+} from "firebase/database";
 
 import { auth, db, guestLogin } from "./firebase-config.js";
 

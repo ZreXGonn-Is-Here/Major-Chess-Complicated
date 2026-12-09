@@ -1,9 +1,11 @@
 {
   "dependencies": {
+    "@capacitor-firebase/authentication": "^8.7.0",
     "@capacitor/android": "^9.0.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.0.0",
-    "chess.js": "^1.0.0"
+    "chess.js": "^1.0.0",
+    "firebase": "^12.19.0"
   },
   "name": "major-chess-complicated",
   "version": "1.0.0",
@@ -24,6 +26,10 @@
   },
   "homepage": "https://github.com/ZreXGonn-Is-Here/Major-Chess-Complicated#readme",
   "devDependencies": {
-    "@capacitor/cli": "^9.0.0"
+    "@capacitor/cli": "^9.0.0",
+    "esbuild": "^0.28.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }
