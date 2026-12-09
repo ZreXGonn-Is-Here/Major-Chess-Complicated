@@ -52,6 +52,14 @@
           }
         },
         {
+          "client_id": "748901261195-k1ud3ot3cdohgdquicvhosijlh3lvt66.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zrexgames.majorchess",
+            "certificate_hash": "ae7ac3d0298d436eede4889d8c94417a6497ee61"
+          }
+        },
+        {
           "client_id": "748901261195-foduemkqhvvahn17c0lmfkq5pmitq6r6.apps.googleusercontent.com",
           "client_type": 3
         }
