@@ -1,0 +1,77 @@
+{
+  "project_info": {
+    "project_number": "748901261195",
+    "firebase_url": "https://catur-game-a4e48-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "catur-game-a4e48",
+    "storage_bucket": "catur-game-a4e48.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:748901261195:android:b23b9a668159d3d03f198e",
+        "android_client_info": {
+          "package_name": "In.chessboard"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "748901261195-foduemkqhvvahn17c0lmfkq5pmitq6r6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBUZzMvcF4mC89akBrtKr1t2iY9XoISCLo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "748901261195-foduemkqhvvahn17c0lmfkq5pmitq6r6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:748901261195:android:56a8ec8ffafa80d33f198e",
+        "android_client_info": {
+          "package_name": "com.zrexgames.majorchess"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "748901261195-brnl1m40n1k2q5s36haq0r09l7kq71d6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zrexgames.majorchess",
+            "certificate_hash": "3cec96c7f6293ed5edbfb1d46fb3e5f282d4ca05"
+          }
+        },
+        {
+          "client_id": "748901261195-foduemkqhvvahn17c0lmfkq5pmitq6r6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBUZzMvcF4mC89akBrtKr1t2iY9XoISCLo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "748901261195-foduemkqhvvahn17c0lmfkq5pmitq6r6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
