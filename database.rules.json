@@ -24,7 +24,7 @@
     "rankedMatches": {
       "$matchId": {
         ".read": "auth != null",
-        ".write": "auth != null"
+        ".write": "auth != null && (data.child('players/w/uid').val() === auth.uid || data.child('players/b/uid').val() === auth.uid || newData.child('players/w/uid').val() === auth.uid || newData.child('players/b/uid').val() === auth.uid)"
       }
     }
   }
