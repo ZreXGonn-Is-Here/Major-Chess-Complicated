@@ -11,14 +11,14 @@
         "mobilesdk_app_id": "1:748901261195:android:b23b9a668159d3d03f198e",
         "android_client_info": {
           "package_name": "In.chessboard"
-        }
+        
       },
       "oauth_client": [
         {
           "client_id": "748901261195-foduemkqhvvahn17c0lmfkq5pmitq6r6.apps.googleusercontent.com",
           "client_type": 3
         }
-      ],
+      ],}
       "api_key": [
         {
           "current_key": "AIzaSyBUZzMvcF4mC89akBrtKr1t2iY9XoISCLo"
@@ -49,6 +49,14 @@
           "android_info": {
             "package_name": "com.zrexgames.majorchess",
             "certificate_hash": "3cec96c7f6293ed5edbfb1d46fb3e5f282d4ca05"
+          }
+        },
+        {
+          "client_id": "748901261195-jlbh66lfaanngas4jmnfpa4t7utnmomj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zrexgames.majorchess",
+            "certificate_hash": "b0aff5ee8af38f012f9d940f46302cbb2d291445"
           }
         },
         {
