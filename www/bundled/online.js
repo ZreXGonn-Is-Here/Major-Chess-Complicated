@@ -22180,6 +22180,29 @@ async function registerPresence(code) {
   await disconnectAction.remove();
   await set(presenceRef, true);
 }
+async function persistAccountProfile() {
+  const user = auth.currentUser;
+  if (!user || user.uid !== uid) {
+    throw new Error("Akun belum siap untuk menyimpan profil.");
+  }
+  selectedAvatar = validAvatar(selectedAvatar) ? selectedAvatar : DEFAULT_AVATAR;
+  if (user.isAnonymous) {
+    localStorage.setItem("majorChessGuestName", username);
+    localStorage.setItem("majorChessAvatar", selectedAvatar);
+    return;
+  }
+  const profileRef = ref(db, `users/${uid}`);
+  const updatedProfile = {
+    username,
+    avatar: selectedAvatar,
+    updatedAt: Date.now()
+  };
+  await update(profileRef, updatedProfile);
+  accountProfile = {
+    ...accountProfile || {},
+    ...updatedProfile
+  };
+}
 async function createRoom() {
   if (joining || leaving) return;
   try {
