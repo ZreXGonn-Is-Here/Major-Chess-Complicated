@@ -21910,6 +21910,19 @@ var authPersistenceReady = setPersistence(
   auth,
   browserLocalPersistence
 );
+async function guestLogin() {
+  await authPersistenceReady;
+  await auth.authStateReady();
+  if (auth.currentUser) return auth.currentUser;
+  const result = await signInAnonymously(auth);
+  return result.user;
+}
+async function ensureAuthReady() {
+  await authPersistenceReady;
+  await auth.authStateReady();
+  if (!auth.currentUser) await guestLogin();
+  return auth.currentUser;
+}
 var googleProvider = new GoogleAuthProvider();
 
 // www/online.js

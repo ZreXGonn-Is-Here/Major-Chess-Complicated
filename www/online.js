@@ -13,7 +13,7 @@ import {
   update
 } from "firebase/database";
 
-import { auth, db, guestLogin } from "./firebase-config.js";
+import { auth, db, guestLogin, ensureAuthReady } from "./firebase-config.js";
 
 const $ = id => document.getElementById(id);
 
